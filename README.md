@@ -1,36 +1,29 @@
 # mariphony-twin
 
-**Ocean acoustic digital twin for non-AIS "dark fleet" vessel mapping, emerging industrial noise footprints, stochastic 20-year PCoD population dynamics, and 4-tier marine food-web cascades.**
+<p>
+  <img src="https://img.shields.io/badge/release-v0.1.1-0F0F12?style=flat-square&labelColor=09090B&color=38BDF8" alt="v0.1.1" />
+  <img src="https://img.shields.io/badge/service-FastAPI%20%3A8003-0F0F12?style=flat-square&labelColor=09090B&color=F59E0B" alt="FastAPI :8003" />
+  <img src="https://img.shields.io/badge/coverage-98%25%20(15%20tests)-0F0F12?style=flat-square&labelColor=09090B&color=10B981" alt="15 tests" />
+  <img src="https://img.shields.io/badge/license-Apache--2.0-0F0F12?style=flat-square&labelColor=09090B&color=A1A1AA" alt="Apache-2.0" />
+</p>
 
-Conventional ocean noise maps rely solely on commercial AIS transponders—missing coastal small-craft fleets—and evaluate single acoustic events in isolation rather than cumulative multi-stressor population consequences. `mariphony-twin` fuses AIS tracks with passive-acoustic detections, propagates emerging ocean industry footprints (deep-sea nodule mining, floating offshore wind, aquaculture deterrents, AUV/USV swarms) via `mariphony-physics`, and couples disturbance days to 20-year Monte Carlo Population Consequences of Disturbance (PCoD) and Lotka–Volterra trophic cascades via FastAPI (`:8003`).
+**Ocean acoustic digital twin for non-AIS "dark fleet" vessel mapping, emerging industrial noise footprints, stochastic 20-year PCoD dynamics, and 4-tier marine food-web cascades.**
+
+![Live Ocean Twin MapLibre & Policy Slowdown Corridor Demo](docs/assets/demo-twin-policy.gif)
+
+Conventional ocean noise maps rely solely on commercial AIS transponders—missing coastal small-craft fleets—and evaluate single acoustic events in isolation. `mariphony-twin` fuses AIS tracks with passive-acoustic detections, propagates emerging ocean industry footprints via `mariphony-physics`, and couples disturbance to 20-year Monte Carlo PCoD and Lotka–Volterra trophic cascades.
 
 ---
 
-## Visual Overview
+## Scientific Figures & Live Twin
 
-### Live Ocean Twin Workspace
-![Ocean Twin MapLibre + Deck.gl dark ocean map and 20-year PCoD population trajectory](docs/assets/twin-ocean-map.png)
-*Live `mariphony-studio` Ocean Twin connected to `mariphony-twin :8003`: AIS vs. non-AIS dark fleet heatmaps, deep-sea mining acoustic rings, stressor zones, and 20-year stochastic PCoD trajectory.*
-
-### Stochastic 20-Year PCoD & Multi-Stressor Food-Web Cascade
 ![20-year PCoD population trajectory comparing baseline vs disturbed baleen whales and Ziphiidae](docs/assets/pcod_population_trajectory.png)
-*Monte Carlo PCoD simulations (`n = 300`) linking repeated acoustic foraging disruption and communication masking to energy reserve depletion, fertility decline, and quasi-extinction risk.*
+*Monte Carlo PCoD simulations (`n = 300`) linking repeated acoustic foraging disruption and communication masking to energy depletion, fertility decline, and quasi-extinction risk.*
 
 ![4-tier marine food-web biomass cascade under additive vs synergistic multi-stressors](docs/assets/food_web_cascade.png)
-*4-tier bioenergetic Lotka–Volterra cascade (`plankton_larvae → forage_fish → benthic_invertebrates → apex_marine_mammals`) contrasting additive vs. synergistic interaction matrices across noise, warming, acidification, hypoxia, and fishing.*
+*4-tier bioenergetic Lotka–Volterra cascade (`plankton_larvae → forage_fish → benthic_invertebrates → apex_marine_mammals`) contrasting additive vs. synergistic multi-stressor interactions.*
 
----
-
-## Architecture
-
-```mermaid
-flowchart LR
-    PHY["mariphony-physics<br/>Spreading + F–G Absorption"] --> SRC["sources/emerging_noise.py<br/>Deep-Sea Mining · Wind · Aquaculture · Drones"]
-    AIS["AIS Tracks +<br/>Acoustic Detections"] --> VES["vessels/non_ais_mapper.py<br/>Dark-Fleet Coastal Noise Gap Grid"]
-    SRC & VES --> PCOD["ecology/pcod.py<br/>20-yr Monte Carlo PCoD"]
-    SRC & VES --> WEB["ecology/multi_stressor.py<br/>4-Tier Trophic Cascade"]
-    SRC & VES & PCOD & WEB --> API["FastAPI :8003<br/>/v1/vessels · /v1/sources · /v1/ecology"]
-```
+![Ocean Twin MapLibre + Deck.gl dark ocean map](docs/assets/twin-ocean-map.png)
 
 ---
 
@@ -39,10 +32,11 @@ flowchart LR
 ```bash
 uv sync --extra dev
 uv run pytest -q
-
-# Start Ocean Twin FastAPI service on port 8003
 uv run uvicorn api.main:app --host 127.0.0.1 --port 8003
 ```
+
+<details>
+<summary><strong>REST API Endpoints (<code>:8003</code>)</strong></summary>
 
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
@@ -51,6 +45,8 @@ uv run uvicorn api.main:app --host 127.0.0.1 --port 8003
 | `/v1/sources/footprint` | `POST` | Computes GeoJSON contours + radial SPL & particle-motion profiles for emerging ocean sources |
 | `/v1/ecology/pcod` | `POST` | Runs 20-year Monte Carlo PCoD trajectories (`mean`, `p05`, `p50`, `p95`, quasi-extinction probability) |
 | `/v1/ecology/multi-stressor-cascade` | `POST` | Computes cumulative additive/synergistic risk index and 4-tier trophic biomass trajectories |
+
+</details>
 
 ---
 
@@ -65,18 +61,4 @@ uv run uvicorn api.main:app --host 127.0.0.1 --port 8003
 
 ---
 
-## Mariphony Ecosystem
-
-Part of the 8-repository [**Mariphony**](https://github.com/Mariphony) ecosystem:
-[`mariphony-spec`](https://github.com/Mariphony/mariphony-spec) ·
-[`mariphony-physics`](https://github.com/Mariphony/mariphony-physics) ·
-[`mariphony-vault`](https://github.com/Mariphony/mariphony-vault) ·
-[`mariphony-ai`](https://github.com/Mariphony/mariphony-ai) ·
-[**`mariphony-twin`**](https://github.com/Mariphony/mariphony-twin) ·
-[`mariphony-policy`](https://github.com/Mariphony/mariphony-policy) ·
-[`mariphony-hw`](https://github.com/Mariphony/mariphony-hw) ·
-[`mariphony-studio`](https://github.com/Mariphony/mariphony-studio)
-
-## License
-
-Licensed under the [Apache License 2.0](LICENSE).
+**Mariphony Ecosystem:** [`mariphony-spec`](https://github.com/Mariphony/mariphony-spec) · [`mariphony-physics`](https://github.com/Mariphony/mariphony-physics) · [`mariphony-vault`](https://github.com/Mariphony/mariphony-vault) · [`mariphony-ai`](https://github.com/Mariphony/mariphony-ai) · [**`mariphony-twin`**](https://github.com/Mariphony/mariphony-twin) · [`mariphony-policy`](https://github.com/Mariphony/mariphony-policy) · [`mariphony-hw`](https://github.com/Mariphony/mariphony-hw) · [`mariphony-studio`](https://github.com/Mariphony/mariphony-studio) · [Apache-2.0](LICENSE)
