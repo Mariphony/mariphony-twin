@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "mariphony-twin: Ocean Acoustic Digital Twin for Non-AIS Mapping, Ray-Traced Noise Footprints, and PCoD Sensitivity"
+message: "If you use mariphony-twin in your research, please cite it using the metadata from this file."
+type: software
+authors:
+  - alias: Alphalite07
+    email: anbuvetri22@gmail.com
+repository-code: "https://github.com/Mariphony/mariphony-twin"
+url: "https://github.com/Mariphony/mariphony-twin"
+license: Apache-2.0
+version: "0.2.0-dev"
+date-released: "2026-12-16"
+keywords:
+  - ocean-digital-twin
+  - underwater-noise
+  - ais
+  - pcod
+  - sobol-sensitivity
+  - marine-ecology

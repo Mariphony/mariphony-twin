@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from typing import Literal
 
 import uvicorn
 from fastapi import FastAPI
@@ -15,6 +16,11 @@ from mariphony_twin.ecology.multi_stressor import (
     simulate_multi_stressor_cascade,
 )
 from mariphony_twin.ecology.pcod import PcodRequest, PcodResult, simulate_pcod
+from mariphony_twin.ecology.sensitivity import (
+    PcodSensitivityRequest,
+    PcodSensitivityResult,
+    compute_pcod_sobol_sensitivity,
+)
 from mariphony_twin.sources.emerging_noise import (
     EmergingSource,
     SeawaterEnvironment,
@@ -42,10 +48,10 @@ def _parse_cors_origins() -> list[str]:
 
 app = FastAPI(
     title="Mariphony Ocean Acoustic Digital Twin API",
-    version="0.1.0",
+    version="0.2.0",
     description=(
-        "Non-AIS dark-fleet mapping, emerging ocean noise propagation, "
-        "PCoD bioenergetics, and multi-stressor trophic cascade simulation."
+        "Non-AIS dark-fleet mapping, emerging ocean noise propagation (analytical & 2D ray-trace), "
+        "PCoD bioenergetics + Sobol sensitivity, and multi-stressor trophic cascade simulation."
     ),
 )
 
@@ -80,6 +86,10 @@ class SourceFootprintRequest(BaseModel):
     origin_lat_deg: float = Field(default=14.5, ge=-90.0, le=90.0)
     origin_lon_deg: float = Field(default=-125.0, ge=-180.0, le=180.0)
     spreading_exponent: float = Field(default=18.0, ge=10.0, le=25.0)
+    propagation_mode: Literal["analytical", "ray_trace"] = "analytical"
+    sound_speed_profile: Literal["munk", "thermocline", "isovelocity"] = "munk"
+    bathymetry_ranges_m: list[float] | None = None
+    bathymetry_depths_m: list[float] | None = None
 
 
 @app.get("/health")
@@ -109,6 +119,10 @@ def post_source_footprint(payload: SourceFootprintRequest) -> SourceFootprintRes
         origin_lat_deg=payload.origin_lat_deg,
         origin_lon_deg=payload.origin_lon_deg,
         spreading_exponent=payload.spreading_exponent,
+        propagation_mode=payload.propagation_mode,
+        sound_speed_profile=payload.sound_speed_profile,
+        bathymetry_ranges_m=payload.bathymetry_ranges_m,
+        bathymetry_depths_m=payload.bathymetry_depths_m,
     )
 
 
@@ -116,6 +130,12 @@ def post_source_footprint(payload: SourceFootprintRequest) -> SourceFootprintRes
 def post_pcod(payload: PcodRequest) -> PcodResult:
     """Run a 20-year stochastic PCoD bioenergetic simulation."""
     return simulate_pcod(payload)
+
+
+@app.post("/v1/ecology/pcod-sensitivity", response_model=PcodSensitivityResult)
+def post_pcod_sensitivity(payload: PcodSensitivityRequest) -> PcodSensitivityResult:
+    """Compute Sobol first-order S_i and total-effect S_Ti indices for PCoD."""
+    return compute_pcod_sobol_sensitivity(payload)
 
 
 @app.post("/v1/ecology/multi-stressor-cascade", response_model=MultiStressorCascadeResult)

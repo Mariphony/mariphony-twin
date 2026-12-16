@@ -14,6 +14,14 @@ from mariphony_physics.particle_motion import (
     spherical_wave_particle_acceleration,
     spherical_wave_particle_velocity,
 )
+from mariphony_physics.profiles import (
+    BathymetryProfile,
+    IsovelocityProfile,
+    MunkProfile,
+    SoundSpeedProfile,
+    ThermoclineProfile,
+)
+from mariphony_physics.ray_tracer import GaussianBeamConfig, trace_gaussian_beams
 from mariphony_physics.seawater import sound_absorption_db_per_km, sound_speed_m_s
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -160,6 +168,7 @@ class SourceFootprintResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     source_type: str
+    propagation_mode: Literal["analytical", "ray_trace"] = "analytical"
     frequency_hz: float
     sound_speed_m_s: float
     absorption_db_per_km: float
@@ -215,6 +224,69 @@ def _circle_polygon_coords(
     return ring
 
 
+def _build_ray_trace_tl_lookup(
+    *,
+    source_depth_m: float,
+    receiver_depth_m: float,
+    frequency_hz: float,
+    max_range_m: float,
+    ocean: SeawaterEnvironment,
+    c_m_s: float,
+    sound_speed_profile: Literal["munk", "thermocline", "isovelocity"],
+    bathymetry_ranges_m: list[float] | None,
+    bathymetry_depths_m: list[float] | None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Compute range-dependent incoherent TL(r, z_rx) via mariphony-physics Gaussian beams."""
+    max_depth = max(source_depth_m, receiver_depth_m, 200.0) + 250.0
+    if bathymetry_ranges_m and bathymetry_depths_m:
+        bathy = BathymetryProfile(
+            ranges_m=[float(v) for v in bathymetry_ranges_m],
+            depths_m=[float(v) for v in bathymetry_depths_m],
+        )
+        max_depth = max(float(max(bathymetry_depths_m)), max_depth)
+    else:
+        bathy = BathymetryProfile(
+            ranges_m=[0.0, max(max_range_m, 1000.0)],
+            depths_m=[max_depth, max_depth],
+        )
+
+    ssp: SoundSpeedProfile
+    if sound_speed_profile == "munk":
+        ssp = MunkProfile(c0_m_s=c_m_s)
+    elif sound_speed_profile == "thermocline":
+        ssp = ThermoclineProfile(surface_speed_m_s=c_m_s + 12.0, bottom_speed_m_s=c_m_s - 8.0)
+    else:
+        ssp = IsovelocityProfile(c0_m_s=c_m_s)
+
+    clamped_src_depth = min(max(source_depth_m, 5.0), float(bathy.depth_m(0.0)) - 5.0)
+    step_m = max(15.0, min(250.0, max_range_m / 180.0))
+    cfg = GaussianBeamConfig(
+        frequency_hz=min(max(frequency_hz, 10.0), 500_000.0),
+        source_depth_m=clamped_src_depth,
+        max_range_m=max(max_range_m, 100.0),
+        n_rays=31,
+        min_angle_deg=-24.0,
+        max_angle_deg=24.0,
+        step_m=step_m,
+        range_grid_count=48,
+        depth_grid_count=24,
+        temperature_c=ocean.temperature_c,
+        salinity_psu=ocean.salinity_psu,
+        ph=ocean.ph,
+    )
+    traced = trace_gaussian_beams(
+        profile=ssp,
+        bathymetry=bathy,
+        config=cfg,
+        max_returned_rays=0,
+    )
+    r_grid = np.asarray(traced.ranges_m, dtype=np.float64)
+    z_grid = np.asarray(traced.depths_m, dtype=np.float64)
+    tl_grid = np.asarray(traced.tl_incoherent_db, dtype=np.float64)
+    z_idx = int(np.argmin(np.abs(z_grid - receiver_depth_m)))
+    return r_grid, tl_grid[z_idx, :]
+
+
 def simulate_source_footprint(
     source: EmergingSource,
     env: SeawaterEnvironment | None = None,
@@ -222,6 +294,10 @@ def simulate_source_footprint(
     origin_lat_deg: float = 14.5,
     origin_lon_deg: float = -125.0,
     spreading_exponent: float = 18.0,
+    propagation_mode: Literal["analytical", "ray_trace"] = "analytical",
+    sound_speed_profile: Literal["munk", "thermocline", "isovelocity"] = "munk",
+    bathymetry_ranges_m: list[float] | None = None,
+    bathymetry_depths_m: list[float] | None = None,
 ) -> SourceFootprintResult:
     """Simulate spatial SPL and particle-motion footprint for an emerging ocean source.
 
@@ -237,6 +313,14 @@ def simulate_source_footprint(
         WGS84 coordinates of the source center for GeoJSON output.
     spreading_exponent
         Geometric spreading factor (20.0 spherical, 15.0 practical, 18.0 mixed).
+    propagation_mode
+        ``"analytical"`` for fast geometric spreading + Francois-Garrison absorption,
+        or ``"ray_trace"`` to delegate range-dependent ``TL(r, z)`` to
+        ``mariphony-physics``'s 2D Gaussian beam ray tracer.
+    sound_speed_profile
+        Sound-speed profile used when ``propagation_mode == "ray_trace"``.
+    bathymetry_ranges_m, bathymetry_depths_m
+        Optional range-dependent seafloor profile when ``propagation_mode == "ray_trace"``.
 
     Returns
     -------
@@ -256,6 +340,24 @@ def simulate_source_footprint(
     alpha_db_km = _safe_absorption_db_per_km(ocean, source.frequency_hz)
     contribs = source.effective_source_contributions()
 
+    ray_tl_tables: list[tuple[np.ndarray, np.ndarray]] = []
+    if propagation_mode == "ray_trace":
+        max_r = max(eval_ranges)
+        for _sl_db, src_depth in contribs:
+            ray_tl_tables.append(
+                _build_ray_trace_tl_lookup(
+                    source_depth_m=src_depth,
+                    receiver_depth_m=ocean.depth_m,
+                    frequency_hz=source.frequency_hz,
+                    max_range_m=max_r,
+                    ocean=ocean,
+                    c_m_s=c_m_s,
+                    sound_speed_profile=sound_speed_profile,
+                    bathymetry_ranges_m=bathymetry_ranges_m,
+                    bathymetry_depths_m=bathymetry_depths_m,
+                )
+            )
+
     profile: list[RadialFootprintPoint] = []
     features: list[dict[str, Any]] = []
 
@@ -267,10 +369,14 @@ def simulate_source_footprint(
         total_intensity = 0.0
         u_sq_sum = 0.0
         a_sq_sum = 0.0
-        for sl_db, src_depth in contribs:
+        for idx, (sl_db, src_depth) in enumerate(contribs):
             slant_r = math.sqrt(r_horiz**2 + (ocean.depth_m - src_depth) ** 2)
             slant_r = max(1.0, slant_r)
-            tl_db = spreading_exponent * math.log10(slant_r) + alpha_db_km * (slant_r / 1000.0)
+            if propagation_mode == "ray_trace":
+                r_tab, tl_tab = ray_tl_tables[idx]
+                tl_db = float(np.interp(r_horiz, r_tab, tl_tab))
+            else:
+                tl_db = spreading_exponent * math.log10(slant_r) + alpha_db_km * (slant_r / 1000.0)
             rl_db = sl_db - tl_db
             total_intensity += 10.0 ** (rl_db / 10.0)
 
@@ -325,6 +431,7 @@ def simulate_source_footprint(
 
     return SourceFootprintResult(
         source_type=source.source_type,
+        propagation_mode=propagation_mode,
         frequency_hz=source.frequency_hz,
         sound_speed_m_s=round(c_m_s, 3),
         absorption_db_per_km=round(alpha_db_km, 6),
