@@ -1,7 +1,7 @@
 # mariphony-twin
 
 <p>
-  <img src="https://img.shields.io/badge/release-v0.2.0--dev-0F0F12?style=flat-square&labelColor=09090B&color=38BDF8" alt="v0.2.0-dev" />
+  <img src="https://img.shields.io/badge/release-v0.2.0--dev-0F0F12?style=flat-square&labelColor=09090B&color=38BDF8" alt="v0.2.0-dev" /> [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25317157.svg)](https://doi.org/10.5281/zenodo.25317157)
   <img src="https://img.shields.io/badge/service-FastAPI%20%3A8003-0F0F12?style=flat-square&labelColor=09090B&color=F59E0B" alt="FastAPI :8003" />
   <img src="https://img.shields.io/badge/propagation-2D%20Gaussian%20Beam-0F0F12?style=flat-square&labelColor=09090B&color=38BDF8" alt="2D Gaussian Beam" />
   <img src="https://img.shields.io/badge/sensitivity-Sobol%20S_i%20%2F%20S_Ti-0F0F12?style=flat-square&labelColor=09090B&color=10B981" alt="Sobol Sensitivity" />

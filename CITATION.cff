@@ -9,6 +9,7 @@ repository-code: "https://github.com/Mariphony/mariphony-twin"
 url: "https://github.com/Mariphony/mariphony-twin"
 license: Apache-2.0
 version: "0.2.0-dev"
+doi: 10.5281/zenodo.25317157
 date-released: "2026-12-16"
 keywords:
   - ocean-digital-twin
