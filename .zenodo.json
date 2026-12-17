@@ -1,0 +1,32 @@
+{
+  "title": "mariphony-twin: Ocean Digital Twin for Non-AIS Vessels, PCoD & Multi-Stressor Cascades",
+  "description": "Ocean digital twin fusing AIS tracks with passive acoustic dark-fleet detections, ray-traced emerging industrial noise footprints, 20-year stochastic PCoD trajectories, Saltelli Sobol sensitivity analysis, and 4-tier food-web cascades.",
+  "upload_type": "software",
+  "version": "0.2.0",
+  "license": "Apache-2.0",
+  "creators": [
+    {
+      "name": "Saravanan, Anbu",
+      "affiliation": "Mariphony (GitHub: @Alphalite07)"
+    }
+  ],
+  "keywords": [
+    "digital-twin",
+    "marine-ecology",
+    "pcod",
+    "sobol-sensitivity",
+    "underwater-noise"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Mariphony/mariphony-twin",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://mariphony.github.io",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    }
+  ]
+}
